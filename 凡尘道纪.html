@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>凡尘道纪 - 修仙模拟器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        daoGold: '#D4AF37',
+                        spiritBlue: '#6495ED',
+                        mortalBrown: '#8B4513',
+                        etherealWhite: '#F5F5F5',
+                        voidBlack: '#0A0A12',
+                        sectRed: '#8B0000',
+                        natureGreen: '#228B22',
+                    },
+                    fontFamily: {
+                        xianxia: ['"Ma Shan Zheng"', '"Noto Serif SC"', 'serif'],
+                        dao: ['"Noto Serif SC"', 'serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-glow {
+                text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .bg-pattern {
+                background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4af37' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            }
+            .dao-border {
+                border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='75' height='100'%3E%3Cpath d='M0,0 L75,0 L75,100 L0,100 Z' fill='none' stroke='%23D4AF37' stroke-width='2' stroke-dasharray='5,5' /%3E%3C/svg%3E") 2 repeat;
+            }
+        }
+    </style>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-voidBlack text-etherealWhite overflow-hidden bg-pattern font-dao">
+    <!-- 游戏容器 -->
+    <div id="game-container" class="relative w-full h-screen">
+        <!-- 游戏画布将在这里插入 -->
+    </div>
+    
+    <!-- 开始菜单 -->
+    <div id="start-menu" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-voidBlack/95">
+        <div class="text-center mb-12">
+            <h1 class="text-[clamp(3rem,10vw,6rem)] font-xianxia text-daoGold text-glow mb-4">凡尘道纪</h1>
+            <p class="text-etherealWhite/70 text-lg md:text-xl max-w-xl mx-auto">一款融合五行相生、天道轮回与无尽抉择的修仙模拟器</p>
+        </div>
+        
+        <div class="flex flex-col gap-4 w-full max-w-xs px-4">
+            <button id="new-game" class="bg-daoGold/20 hover:bg-daoGold/30 text-daoGold border border-daoGold py-3 px-6 rounded-md transition-all duration-300 text-lg font-xianxia">
+                开始新征程
+            </button>
+            <button id="load-game" class="bg-transparent hover:bg-etherealWhite/10 text-etherealWhite/80 border border-etherealWhite/30 py-3 px-6 rounded-md transition-all duration-300 text-lg">
+                继续修行
+            </button>
+            <button id="game-settings" class="bg-transparent hover:bg-etherealWhite/10 text-etherealWhite/80 border border-etherealWhite/30 py-3 px-6 rounded-md transition-all duration-300 text-lg">
+                大道设置
+            </button>
+            <button id="game-lore" class="bg-transparent hover:bg-etherealWhite/10 text-etherealWhite/80 border border-etherealWhite/30 py-3 px-6 rounded-md transition-all duration-300 text-lg">
+                天地背景
+            </button>
+        </div>
+        
+        <div class="absolute bottom-8 text-etherealWhite/50 text-sm">
+            道生一，一生二，二生三，三生万物
+        </div>
+    </div>
+    
+    <!-- 角色创建界面 -->
+    <div id="character-creation" class="hidden absolute inset-0 z-50 bg-voidBlack/95 p-4 overflow-y-auto">
+        <button id="back-to-start" class="absolute top-6 left-6 text-etherealWhite/70 hover:text-daoGold transition-colors">
+            <i class="fa fa-arrow-left text-xl"></i> 返回
+        </button>
+        
+        <div class="max-w-4xl mx-auto mt-16">
+            <h2 class="text-[clamp(2rem,5vw,4rem)] font-xianxia text-daoGold text-center mb-10">塑造你的道体</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- 左侧：角色预览 -->
+                <div class="flex flex-col items-center">
+                    <div class="w-64 h-64 bg-voidBlack rounded-full border-4 border-daoGold/30 flex items-center justify-center mb-6 relative overflow-hidden">
+                        <div id="character-preview" class="w-48 h-48 bg-gradient-to-br from-spiritBlue to-daoGold rounded-full opacity-80"></div>
+                        <!-- 灵气环绕效果 -->
+                        <div class="absolute inset-0 border-4 border-daoGold/20 rounded-full animate-ping"></div>
+                    </div>
+                    
+                    <div class="text-center mb-6">
+                        <h3 id="character-name-display" class="text-2xl font-xianxia text-daoGold mb-2">无名修士</h3>
+                        <p id="character-fate-display" class="text-etherealWhite/70">命数：未知</p>
+                    </div>
+                    
+                    <div class="w-full bg-voidBlack/50 border border-etherealWhite/20 rounded-lg p-4">
+                        <h4 class="text-daoGold text-center mb-3">先天灵根</h4>
+                        <div class="grid grid-cols-5 gap-2">
+                            <div class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full bg-red-600/30 flex items-center justify-center mb-1 border border-red-600/50">
+                                    <span class="text-red-400">火</span>
+                                </div>
+                                <span class="text-xs text-etherealWhite/60" id="fire-root">15</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full bg-blue-600/30 flex items-center justify-center mb-1 border border-blue-600/50">
+                                    <span class="text-blue-400">水</span>
+                                </div>
+                                <span class="text-xs text-etherealWhite/60" id="water-root">10</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full bg-yellow-600/30 flex items-center justify-center mb-1 border border-yellow-600/50">
+                                    <span class="text-yellow-400">土</span>
+                                </div>
+                                <span class="text-xs text-etherealWhite/60" id="earth-root">8</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full bg-green-600/30 flex items-center justify-center mb-1 border border-green-600/50">
+                                    <span class="text-green-400">木</span>
+                                </div>
+                                <span class="text-xs text-etherealWhite/60" id="wood-root">22</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full bg-gray-600/30 flex items-center justify-center mb-1 border border-gray-600/50">
+                                    <span class="text-gray-400">金</span>
+                                </div>
+                                <span class="text-xs text-etherealWhite/60" id="metal-root">15</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧：角色设置 -->
+                <div class="flex flex-col">
+                    <div class="mb-6">
+                        <label class="block text-etherealWhite/80 mb-2">道号</label>
+                        <input type="text" id="character-name" placeholder="请输入你的道号" 
+                               class="w-full bg-voidBlack/50 border border-etherealWhite/30 rounded-md px-4 py-2 text-etherealWhite focus:outline-none focus:border-daoGold transition-colors">
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-etherealWhite/80 mb-2">出身背景</label>
+                        <select id="character-background" class="w-full bg-voidBlack/50 border border-etherealWhite/30 rounded-md px-4 py-2 text-etherealWhite focus:outline-none focus:border-daoGold transition-colors">
+                            <option value="peasant">凡人农家 - 体魄强健，心境稳固</option>
+                            <option value="scholar">书香门第 - 悟性超群，易学功法</option>
+                            <option value="beggar">流浪孤儿 - 机缘深厚，适应性强</option>
+                            <option value="clan-child">小族子弟 - 基础扎实，资源略丰</option>
+                            <option value="reincarnated">转世重修 - 灵魂强大，前世记忆碎片</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-etherealWhite/80 mb-2">初始功法</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-md p-3 hover:border-daoGold cursor-pointer transition-colors">
+                                <h4 class="text-daoGold text-sm mb-1">引气诀</h4>
+                                <p class="text-etherealWhite/70 text-xs">基础吐纳法门，均衡发展</p>
+                            </div>
+                            <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-md p-3 hover:border-daoGold cursor-pointer transition-colors">
+                                <h4 class="text-daoGold text-sm mb-1">草木心经</h4>
+                                <p class="text-etherealWhite/70 text-xs">木属性功法，恢复力强</p>
+                            </div>
+                            <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-md p-3 hover:border-daoGold cursor-pointer transition-colors">
+                                <h4 class="text-daoGold text-sm mb-1">炎阳功</h4>
+                                <p class="text-etherealWhite/70 text-xs">火属性功法，攻击力高</p>
+                            </div>
+                            <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-md p-3 hover:border-daoGold cursor-pointer transition-colors">
+                                <h4 class="text-daoGold text-sm mb-1">玄水诀</h4>
+                                <p class="text-etherealWhite/70 text-xs">水属性功法，防御出色</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-etherealWhite/80 mb-2">天命特质 (影响你的道途)</label>
+                        <div id="fate-traits" class="grid grid-cols-2 gap-3">
+                            <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-md p-3 hover:border-daoGold cursor-pointer transition-colors">
+                                <h4 class="text-daoGold text-sm mb-1">天纵奇才</h4>
+                                <p class="text-etherealWhite/70 text-xs">修炼速度提升，但容易遭天妒</p>
+                            </div>
+                            <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-md p-3 hover:border-daoGold cursor-pointer transition-colors">
+                                <h4 class="text-daoGold text-sm mb-1">道心坚定</h4>
+                                <p class="text-etherealWhite/70 text-xs">不易走火入魔，心境提升快</p>
+                            </div>
+                            <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-md p-3 hover:border-daoGold cursor-pointer transition-colors">
+                                <h4 class="text-daoGold text-sm mb-1">福缘深厚</h4>
+                                <p class="text-etherealWhite/70 text-xs">奇遇概率增加，获得宝物更容易</p>
+                            </div>
+                            <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-md p-3 hover:border-daoGold cursor-pointer transition-colors">
+                                <h4 class="text-daoGold text-sm mb-1">杀伐果断</h4>
+                                <p class="text-etherealWhite/70 text-xs">战斗能力提升，心境易受影响</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-auto">
+                        <button id="confirm-character" class="w-full bg-daoGold/20 hover:bg-daoGold/30 text-daoGold border border-daoGold py-3 px-6 rounded-md transition-all duration-300 text-lg font-xianxia">
+                            踏入仙途
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 游戏主界面 -->
+    <div id="game-ui" class="hidden absolute inset-0 z-40 pointer-events-none">
+        <!-- 顶部状态栏 -->
+        <div class="absolute top-0 left-0 right-0 bg-voidBlack/70 backdrop-blur-sm p-3 border-b border-daoGold/30 flex justify-between items-center">
+            <div>
+                <div class="flex items-center gap-3">
+                    <span id="player-name" class="text-daoGold font-xianxia text-xl">无名修士</span>
+                    <span id="player-cultivation" class="text-spiritBlue">炼气期 一层</span>
+                </div>
+                <div class="flex items-center gap-4 mt-1">
+                    <div class="flex items-center gap-1">
+                        <i class="fa fa-heart text-red-500"></i>
+                        <span id="player-health">100/100</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <i class="fa fa-bolt text-yellow-500"></i>
+                        <span id="player-qi">80/80</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <i class="fa fa-moon-o text-blue-400"></i>
+                        <span id="player-mood">平和</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <div class="text-right">
+                    <div class="text-etherealWhite/70 text-sm">当前时间</div>
+                    <div id="game-time" class="text-etherealWhite">天衍23年 春 初旬</div>
+                </div>
+                
+                <div class="text-right">
+                    <div class="text-etherealWhite/70 text-sm">所在位置</div>
+                    <div id="player-location" class="text-etherealWhite">青风谷 外门</div>
+                </div>
+                
+                <button id="open-menu" class="w-10 h-10 rounded-full bg-voidBlack/50 border border-etherealWhite/30 flex items-center justify-center text-etherealWhite hover:border-daoGold hover:text-daoGold transition-colors pointer-events-auto">
+                    <i class="fa fa-bars"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 底部功能栏 -->
+        <div class="absolute bottom-0 left-0 right-0 bg-voidBlack/70 backdrop-blur-sm p-3 border-t border-daoGold/30">
+            <div class="grid grid-cols-5 gap-2 max-w-3xl mx-auto">
+                <button class="flex flex-col items-center justify-center py-2 bg-voidBlack/50 rounded border border-etherealWhite/20 hover:border-daoGold transition-colors pointer-events-auto">
+                    <i class="fa fa-home text-xl mb-1"></i>
+                    <span class="text-xs">洞府</span>
+                </button>
+                <button class="flex flex-col items-center justify-center py-2 bg-voidBlack/50 rounded border border-etherealWhite/20 hover:border-daoGold transition-colors pointer-events-auto">
+                    <i class="fa fa-book text-xl mb-1"></i>
+                    <span class="text-xs">功法</span>
+                </button>
+                <button class="flex flex-col items-center justify-center py-2 bg-voidBlack/50 rounded border border-etherealWhite/20 hover:border-daoGold transition-colors pointer-events-auto">
+                    <i class="fa fa-crosshairs text-xl mb-1"></i>
+                    <span class="text-xs">探索</span>
+                </button>
+                <button class="flex flex-col items-center justify-center py-2 bg-voidBlack/50 rounded border border-etherealWhite/20 hover:border-daoGold transition-colors pointer-events-auto">
+                    <i class="fa fa-users text-xl mb-1"></i>
+                    <span class="text-xs">社交</span>
+                </button>
+                <button class="flex flex-col items-center justify-center py-2 bg-voidBlack/50 rounded border border-etherealWhite/20 hover:border-daoGold transition-colors pointer-events-auto">
+                    <i class="fa fa-briefcase text-xl mb-1"></i>
+                    <span class="text-xs">物品</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 修炼面板 -->
+        <div id="cultivation-panel" class="hidden absolute top-20 left-4 w-72 bg-voidBlack/80 backdrop-blur-sm border border-daoGold/30 rounded-lg p-4 pointer-events-auto">
+            <h3 class="text-daoGold font-xianxia text-lg mb-4 text-center">修为进度</h3>
+            
+            <div class="mb-4">
+                <div class="flex justify-between mb-1">
+                    <span class="text-etherealWhite/80 text-sm">炼气期 一层</span>
+                    <span class="text-etherealWhite/80 text-sm">35/100</span>
+                </div>
+                <div class="w-full bg-voidBlack/50 rounded-full h-2.5">
+                    <div class="bg-daoGold h-2.5 rounded-full" style="width: 35%"></div>
+                </div>
+                <div class="text-center text-xs text-etherealWhite/60 mt-1">
+                    预计还需 3 时辰突破
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <h4 class="text-etherealWhite/90 text-sm mb-2">功法运行中：引气诀</h4>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                    <div class="bg-voidBlack/50 rounded p-2">
+                        <span class="text-etherealWhite/70">修炼速度：</span>
+                        <span class="text-spiritBlue">+12/时辰</span>
+                    </div>
+                    <div class="bg-voidBlack/50 rounded p-2">
+                        <span class="text-etherealWhite/70">灵气纯度：</span>
+                        <span class="text-spiritBlue">85%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="start-cultivating" class="w-full bg-daoGold/20 hover:bg-daoGold/30 text-daoGold border border-daoGold/50 py-2 rounded-md transition-all duration-300 text-sm">
+                开始修炼
+            </button>
+        </div>
+        
+        <!-- 通知系统 -->
+        <div id="notification-container" class="absolute top-20 right-4 w-80 flex flex-col gap-2 pointer-events-none">
+            <!-- 通知会动态添加到这里 -->
+        </div>
+    </div>
+    
+    <!-- 探索界面 -->
+    <div id="exploration-map" class="hidden absolute inset-0 z-40 bg-voidBlack/90 backdrop-blur-sm p-4 overflow-y-auto pointer-events-auto">
+        <div class="flex justify-between items-center mb-6">
+            <button id="close-exploration" class="text-etherealWhite/70 hover:text-daoGold transition-colors">
+                <i class="fa fa-arrow-left text-xl"></i> 返回
+            </button>
+            <h2 class="text-2xl font-xianxia text-daoGold">青风山脉地域图</h2>
+            <div class="w-8"></div> <!-- 占位元素，保持居中 -->
+        </div>
+        
+        <div class="relative max-w-4xl mx-auto aspect-[16/9] bg-voidBlack border border-daoGold/30 rounded-lg overflow-hidden mb-6">
+            <!-- 地图背景 -->
+            <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwMCIgaGVpZ2h0PSI2MDAiIHZpZXdCb3g9IjAgMCAxMDAwIDYwMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMzAwIDMwMEw2MDAgMzAwTDMwMCA2MDAiIGZpbGw9IiMyMjgyMjIiLz48cGF0aCBkPSJNMzAwIDMwMEw2MDAgMzAwTDYwMCAwIiBmaWxsPSIjODI4MjgyIi8+PHBhdGggZD0iTTEwMCAyMDAgMzAwIDMwMCAxMDAgNDAwIiBmaWxsPSIjODI4MjgyIi8+PHBhdGggZD0iTTcwMCAyMDAgOTAwIDMwMCA3MDAgNDAwIiBmaWxsPSIjODI4MjgyIi8+PHBhdGggZD0iTTUwMCAxMDAgNjUwIDIwMCA1MDAgMzAwIiBmaWxsPSIjODI4MjgyIi8+PHBhdGggZD0iTTUwMCAzMDAgNjUwIDQwMCA1MDAgNTAwIiBmaWxsPSIjODI4MjgyIi8+PHBhdGggZD0iTTUwMCA1MDAgNjUwIDYwMCA1MDAgNzAwIiBmaWxsPSIjODI4MjgyIi8+PHBhdGggZD0iTTMwMCAxMDAgNDUwIDIwMCAzMDAgMzAwIiBmaWxsPSIjODI4MjgyIi8+PHBhdGggZD0iTTMwMCA1MDAgNDUwIDYwMCAzMDAgNzAwIiBmaWxsPSIjODI4MjgyIi8+PHBhdGggZD0iTTcwMCA1MDAgODUwIDYwMCA3MDAgNzAwIiBmaWxsPSIjODI4MjgyIi8+PGNpcmNsZSBjeD0iNTAwIiBjeT0iNDAwIiByPSIzMCIgZmlsbD0iI0Q0QUYzNyIvPjxjaXJjbGUgY3g9IjIwMCIgY3k9IjIwMCIgcj0iMjAiIGZpbGw9IiM2NDk1RUQiLz48Y2lyY2xlIGN4PSI4MDAiIGN5PSIyMDAiIHI9IjIwIiBmaWxsPSIjNjQ5NUVEIi8+PGNpcmNsZSBjeD0iMjAwIiBjeT0iNjAwIiByPSIyMCIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjgwMCIgY3k9IjYwMCIgcj0iMjAiIGZpbGw9IiNGRkZGRkYiLz48L3N2Zz4=')] opacity-30"></div>
+            
+            <!-- 地图标记 -->
+            <div class="absolute top-[30%] left-[50%] transform -translate-x-1/2 -translate-y-1/2 group cursor-pointer">
+                <div class="w-6 h-6 bg-daoGold rounded-full border-2 border-daoGold/50 animate-ping"></div>
+                <div class="w-4 h-4 bg-daoGold rounded-full absolute top-1 left-1"></div>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-voidBlack/90 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                    你的位置：青风谷
+                </div>
+            </div>
+            
+            <div class="absolute top-[20%] left-[30%] transform -translate-x-1/2 -translate-y-1/2 group cursor-pointer">
+                <div class="w-5 h-5 bg-natureGreen rounded-full border-2 border-natureGreen/50"></div>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-voidBlack/90 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                    迷雾森林 - 可能获得草药、遭遇妖兽
+                </div>
+            </div>
+            
+            <div class="absolute top-[40%] left-[70%] transform -translate-x-1/2 -translate-y-1/2 group cursor-pointer">
+                <div class="w-5 h-5 bg-spiritBlue rounded-full border-2 border-spiritBlue/50"></div>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-voidBlack/90 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                    寒潭 - 可能获得水属性灵材、修炼点
+                </div>
+            </div>
+            
+            <div class="absolute top-[60%] left-[25%] transform -translate-x-1/2 -translate-y-1/2 group cursor-pointer">
+                <div class="w-5 h-5 bg-sectRed rounded-full border-2 border-sectRed/50"></div>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-voidBlack/90 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                    废弃古刹 - 可能获得古籍、遭遇邪修
+                </div>
+            </div>
+            
+            <div class="absolute top-[70%] left-[60%] transform -translate-x-1/2 -translate-y-1/2 group cursor-pointer">
+                <div class="w-5 h-5 bg-mortalBrown rounded-full border-2 border-mortalBrown/50"></div>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 bg-voidBlack/90 px-2 py-1 rounded text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                    凡人小镇 - 可交易、获取情报
+                </div>
+            </div>
+        </div>
+        
+        <div class="max-w-4xl mx-auto">
+            <h3 class="text-xl font-xianxia text-daoGold mb-4">可探索地点</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-lg p-4 hover:border-daoGold/50 transition-colors cursor-pointer">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="text-daoGold font-xianxia">迷雾森林</h4>
+                            <p class="text-etherealWhite/70 text-sm mt-1">一片常年笼罩着薄雾的森林，生长着许多灵草，也栖息着不少低阶妖兽。</p>
+                        </div>
+                        <div class="bg-natureGreen/20 text-natureGreen text-xs px-2 py-1 rounded">
+                            安全：中
+                        </div>
+                    </div>
+                    <div class="mt-3 flex justify-between items-center">
+                        <div class="text-etherealWhite/60 text-xs">
+                            推荐修为：炼气期
+                        </div>
+                        <button class="text-sm bg-natureGreen/20 hover:bg-natureGreen/30 text-natureGreen py-1 px-3 rounded transition-colors">
+                            前往探索
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-lg p-4 hover:border-daoGold/50 transition-colors cursor-pointer">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="text-daoGold font-xianxia">寒潭</h4>
+                            <p class="text-etherealWhite/70 text-sm mt-1">一处散发着寒气的深潭，水中生长着冰魄莲等水属性灵材，适合水系修士修炼。</p>
+                        </div>
+                        <div class="bg-spiritBlue/20 text-spiritBlue text-xs px-2 py-1 rounded">
+                            安全：高
+                        </div>
+                    </div>
+                    <div class="mt-3 flex justify-between items-center">
+                        <div class="text-etherealWhite/60 text-xs">
+                            推荐修为：炼气期
+                        </div>
+                        <button class="text-sm bg-spiritBlue/20 hover:bg-spiritBlue/30 text-spiritBlue py-1 px-3 rounded transition-colors">
+                            前往探索
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-lg p-4 hover:border-daoGold/50 transition-colors cursor-pointer">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="text-daoGold font-xianxia">废弃古刹</h4>
+                            <p class="text-etherealWhite/70 text-sm mt-1">一座废弃多年的寺庙，传闻曾有高僧在此修行，可能藏有古宝，但也可能有邪修盘踞。</p>
+                        </div>
+                        <div class="bg-sectRed/20 text-sectRed text-xs px-2 py-1 rounded">
+                            安全：低
+                        </div>
+                    </div>
+                    <div class="mt-3 flex justify-between items-center">
+                        <div class="text-etherealWhite/60 text-xs">
+                            推荐修为：炼气期三层以上
+                        </div>
+                        <button class="text-sm bg-sectRed/20 hover:bg-sectRed/30 text-sectRed py-1 px-3 rounded transition-colors">
+                            前往探索
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-voidBlack/50 border border-etherealWhite/20 rounded-lg p-4 hover:border-daoGold/50 transition-colors cursor-pointer">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="text-daoGold font-xianxia">凡人小镇</h4>
+                            <p class="text-etherealWhite/70 text-sm mt-1">山脚下的凡人聚居地，有杂货铺、药铺等，可以购买基础物资或打听消息。</p>
+                        </div>
+                        <div class="bg-mortalBrown/20 text-mortalBrown text-xs px-2 py-1 rounded">
+                            安全：极高
+                        </div>
+                    </div>
+                    <div class="mt-3 flex justify-between items-center">
+                        <div class="text-etherealWhite/60 text-xs">
+                            推荐修为：无要求
+                        </div>
+                        <button class="text-sm bg-mortalBrown/20 hover:bg-mortalBrown/30 text-mortalBrown py-1 px-3 rounded transition-colors">
+                            前往探索
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 战斗界面 -->
+    <div id="battle-screen" class="hidden absolute inset-0 z-50 bg-voidBlack/95 pointer-events-auto">
+        <div class="container mx-auto h-full flex flex-col">
+            <!-- 战斗信息 -->
+            <div class="p-4 border-b border-daoGold/30">
+                <h2 class="text-2xl font-xianxia text-daoGold">遭遇战斗</h2>
+                <p class="text-etherealWhite/70">你在迷雾森林中遇到了一只发怒的妖狼！</p>
+            </div>
+            
+            <!-- 战斗区域 -->
+            <div class="flex-1 flex flex-col md:flex-row items-center justify-between p-4 gap-4">
+                <!-- 玩家信息 -->
+                <div class="w-full md:w-1/3 flex flex-col items-center">
+                    <div class="w-32 h-32 bg-voidBlack rounded-full border-4 border-daoGold/30 flex items-center justify-center mb-4 relative">
+                        <div class="w-24 h-24 bg-gradient-to-br from-spiritBlue to-daoGold rounded-full opacity-80"></div>
+                        <div class="absolute bottom-0 right-0 w-10 h-10 bg-voidBlack rounded-full border border-etherealWhite/30 flex items-center justify-center">
+                            <span class="text-daoGold font-bold">1</span>
+                        </div>
+                    </div>
+                    
+                    <div class="w-full max-w-xs">
+                        <div class="mb-2">
+                            <div class="flex justify-between text-sm mb-1">
+                                <span>生命值</span>
+                                <span>85/100</span>
+                            </div>
+                            <div class="w-full bg-voidBlack/50 rounded-full h-2">
+                                <div class="bg-red-500 h-2 rounded-full" style="width: 85%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <div class="flex justify-between text-sm mb-1">
+                                <span>灵气值</span>
+                                <span>60/80</span>
+                            </div>
+                            <div class="w-full bg-voidBlack/50 rounded-full h-2">
+                                <div class="bg-spiritBlue h-2 rounded-full" style="width: 75%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 战斗场景 -->
+                <div class="w-full md:w-1/3 aspect-square flex items-center justify-center relative">
+                    <!-- 战斗背景 -->
+                    <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgdmlld0JveD0iMCAwIDQwMCA0MDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTQwMCAwSDB2NDAwSDRjMCAwIDAgMCAxMzYuNSA0MC41QzE2OCA0NSAyMjAgNDUgMjIwIDQ1cyA1MiAwIDg1LTQuNUMzMjYgMzYgNDAwIDAgNDAwIDBIMzYwVjBaIiBmaWxsPSIjMjIyQjIyIi8+PGNpcmNsZSBjeD0iMjAwIiBjeT0iMjAwIiByPSIxMDAiIGZpbGw9IiMzMzNEMzMiLz48L3N2Zz4=')] opacity-50 rounded-full"></div>
+                    
+                    <!-- 玩家角色 -->
+                    <div class="absolute bottom-10 left-1/4 w-16 h-16 bg-gradient-to-br from-spiritBlue to-daoGold rounded-full animate-bounce" style="animation-delay: 0.5s"></div>
+                    
+                    <!-- 敌人 -->
+                    <div class="absolute bottom-10 right-1/4 w-16 h-16 bg-gradient-to-br from-gray-700 to-red-800 rounded-full animate-bounce"></div>
+                    
+                    <!-- 战斗特效区域 -->
+                    <div id="battle-effects" class="absolute inset-0"></div>
+                </div>
+                
+                <!-- 敌人信息 -->
+                <div class="w-full md:w-1/3 flex flex-col items-center">
+                    <div class="w-32 h-32 bg-voidBlack rounded-full border-4 border-sectRed/30 flex items-center justify-center mb-4 relative">
+                        <div class="w-24 h-24 bg-gradient-to-br from-gray-700 to-red-800 rounded-full opacity-80"></div>
+                        <div class="absolute bottom-0 right-0 w-10 h-10 bg-voidBlack rounded-full border border-etherealWhite/30 flex items-center justify-center">
+                            <span class="text-sectRed font-bold">1</span>
+                        </div>
+                    </div>
+                    
+                    <div class="w-full max-w-xs">
+                        <h3 class="text-center text-sectRed font-xianxia mb-2">妖狼</h3>
+                        <p class="text-center text-etherealWhite/70 text-sm mb-3">一阶妖兽，速度较快，擅长撕咬</p>
+                        
+                        <div class="mb-2">
+                            <div class="flex justify-between text-sm mb-1">
+                                <span>生命值</span>
+                                <span>55/100</span>
+                            </div>
+                            <div class="w-full bg-voidBlack/50 rounded-full h-2">
+                                <div class="bg-red-600 h-2 rounded-full" style="width: 55%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 战斗操作 -->
+            <div class="p-4 border-t border-daoGold/30">
+                <div class="grid grid-cols-4 gap-3 max-w-2xl mx-auto">
+                    <button class="bg-daoGold/20 hover:bg-daoGold/30 text-daoGold border border-daoGold/50 py-2 rounded-md transition-all duration-300">
+                        普通攻击
+                    </button>
+                    <button class="bg-spiritBlue/20 hover:bg-spiritBlue/30 text-spiritBlue border border-spiritBlue/50 py-2 rounded-md transition-all duration-300">
+                        法术攻击
+                    </button>
+                    <button class="bg-natureGreen/20 hover:bg-natureGreen/30 text-natureGreen border border-natureGreen/50 py-2 rounded-md transition-all duration-300">
+                        防御
+                    </button>
+                    <button class="bg-sectRed/20 hover:bg-sectRed/30 text-sectRed border border-sectRed/50 py-2 rounded-md transition-all duration-300">
+                        逃跑
+                    </button>
+                </div>
+                
+                <div class="mt-4 grid grid-cols-3 gap-3 max-w-2xl mx-auto">
+                    <button class="bg-voidBlack/50 hover:bg-voidBlack text-etherealWhite border border-etherealWhite/30 py-2 rounded-md transition-all duration-300 text-sm">
+                        火球术 <span class="text-red-400 text-xs">(消耗10灵气)</span>
+                    </button>
+                    <button class="bg-voidBlack/50 hover:bg-voidBlack text-etherealWhite border border-etherealWhite/30 py-2 rounded-md transition-all duration-300 text-sm">
+                        木藤缠绕 <span class="text-green-400 text-xs">(消耗15灵气)</span>
+                    </button>
+                    <button class="bg-voidBlack/50 hover:bg-voidBlack text-etherealWhite border border-etherealWhite/30 py-2 rounded-md transition-all duration-300 text-sm">
+                        静心诀 <span class="text-blue-400 text-xs">(恢复10灵气)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 游戏暂停菜单 -->
+    <div id="pause-menu" class="hidden absolute inset-0 z-50 bg-voidBlack/80 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+        <h2 class="text-3xl font-xianxia text-daoGold mb-8">暂停修行</h2>
+        
+        <div class="flex flex-col gap-4 w-full max-w-xs">
+            <button id="resume-game" class="bg-daoGold/20 hover:bg-daoGold/30 text-daoGold border border-daoGold py-3 px-6 rounded-md transition-all duration-300 text-lg font-xianxia">
+                继续修炼
+            </button>
+            <button id="save-game" class="bg-transparent hover:bg-etherealWhite/10 text-etherealWhite border border-etherealWhite/30 py-3 px-6 rounded-md transition-all duration-300 text-lg">
+                保存进度
+            </button>
+            <button id="game-options" class="bg-transparent hover:bg-etherealWhite/10 text-etherealWhite border border-etherealWhite/30 py-3 px-6 rounded-md transition-all duration-300 text-lg">
+                游戏设置
+            </button>
+            <button id="quit-to-main" class="bg-transparent hover:bg-etherealWhite/10 text-etherealWhite border border-etherealWhite/30 py-3 px-6 rounded-md transition-all duration-300 text-lg">
+                返回主菜单
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏配置
+        const config = {
+            type: Phaser.AUTO,
+            width: window.innerWidth,
+            height: window.innerHeight,
+            parent: 'game-container',
+            physics: {
+                default: 'arcade',
+                arcade: {
+                    gravity: { y: 0 },
+                    debug: false
+                }
+            },
+            scene: {
+                preload: preload,
+                create: create,
+                update: update
+            },
+            scale: {
+                mode: Phaser.Scale.RESIZE,
+                autoCenter: Phaser.Scale.CENTER_BOTH
+            }
+        };
+
+        // 游戏变量
+        let game;
+        let playerData = {
+            name: "无名修士",
+            cultivation: "炼气期 一层",
+            health: 100,
+            maxHealth: 100,
+            qi: 80,
+            maxQi: 80,
+            mood: "平和",
+            cultivationProgress: 35,
+            cultivationMax: 100,
+            location: "青风谷 外门",
+            time: {
+                year: 23,
+                season: "春",
+                month: "初旬"
+            },
+            spiritRoots: {
+                fire: 15,
+                water: 10,
+                earth: 8,
+                wood: 22,
+                metal: 15
+            },
+            background: "peasant",
+            fate: "未知",
+            inventory: []
+        };
+        
+        // UI元素
+        const ui = {
+            startMenu: document.getElementById('start-menu'),
+            characterCreation: document.getElementById('character-creation'),
+            gameUI: document.getElementById('game-ui'),
+            explorationMap: document.getElementById('exploration-map'),
+            battleScreen: document.getElementById('battle-screen'),
+            pauseMenu: document.getElementById('pause-menu'),
+            notificationContainer: document.getElementById('notification-container')
+        };
+
+        // DOM元素加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 菜单按钮事件
+            document.getElementById('new-game').addEventListener('click', () => {
+                ui.startMenu.classList.add('hidden');
+                ui.characterCreation.classList.remove('hidden');
+            });
+            
+            document.getElementById('back-to-start').addEventListener('click', () => {
+                ui.characterCreation.classList.add('hidden');
+                ui.startMenu.classList.remove('hidden');
+            });
+            
+            document.getElementById('confirm-character').addEventListener('click', startGame);
+            
+            document.getElementById('open-menu').addEventListener('click', () => {
+                ui.pauseMenu.classList.remove('hidden');
+            });
+            
+            document.getElementById('resume-game').addEventListener('click', () => {
+                ui.pauseMenu.classList.add('hidden');
+            });
+            
+            document.getElementById('quit-to-main').addEventListener('click', quitToMainMenu);
+            
+            // 探索按钮
+            document.querySelector('#game-ui button:nth-child(3)').addEventListener('click', () => {
+                ui.explorationMap.classList.remove('hidden');
+            });
+            
+            document.getElementById('close-exploration').addEventListener('click', () => {
+                ui.explorationMap.classList.add('hidden');
+            });
+            
+            // 修炼按钮
+            document.getElementById('start-cultivating').addEventListener('click', startCultivating);
+            
+            // 角色名字输入
+            document.getElementById('character-name').addEventListener('input', (e) => {
+                const name = e.target.value.trim();
+                document.getElementById('character-name-display').textContent = name || "无名修士";
+            });
+            
+            // 初始化灵根显示
+            updateSpiritRootsDisplay();
+        });
+
+        // 更新灵根显示
+        function updateSpiritRootsDisplay() {
+            document.getElementById('fire-root').textContent = playerData.spiritRoots.fire;
+            document.getElementById('water-root').textContent = playerData.spiritRoots.water;
+            document.getElementById('earth-root').textContent = playerData.spiritRoots.earth;
+            document.getElementById('wood-root').textContent = playerData.spiritRoots.wood;
+            document.getElementById('metal-root').textContent = playerData.spiritRoots.metal;
+        }
+
+        // 开始游戏
+        function startGame() {
+            // 获取角色名称
+            const characterName = document.getElementById('character-name').value.trim();
+            if (characterName) {
+                playerData.name = characterName;
+            }
+            
+            // 获取出身背景
+            playerData.background = document.getElementById('character-background').value;
+            
+            // 隐藏角色创建界面，显示游戏界面
+            ui.characterCreation.classList.add('hidden');
+            ui.gameUI.classList.remove('hidden');
+            
+            // 初始化游戏
+            game = new Phaser.Game(config);
+            
+            // 更新UI显示
+            updateGameUI();
+            
+            // 显示进入游戏通知
+            showNotification("你已踏入仙途，开始你的修炼之旅吧！");
+        }
+
+        // 更新游戏UI
+        function updateGameUI() {
+            document.getElementById('player-name').textContent = playerData.name;
+            document.getElementById('player-cultivation').textContent = playerData.cultivation;
+            document.getElementById('player-health').textContent = `${playerData.health}/${playerData.maxHealth}`;
+            document.getElementById('player-qi').textContent = `${playerData.qi}/${playerData.maxQi}`;
+            document.getElementById('player-mood').textContent = playerData.mood;
+            document.getElementById('player-location').textContent = playerData.location;
+            document.getElementById('game-time').textContent = `天衍${playerData.time.year}年 ${playerData.time.season} ${playerData.time.month}`;
+        }
+
+        // 显示通知
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = 'bg-voidBlack/80 backdrop-blur-sm border border-daoGold/30 rounded-lg p-3 transform translate-x-full transition-transform duration-300 pointer-events-auto';
+            notification.innerHTML = `
+                <p class="text-etherealWhite">${message}</p>
+            `;
+            
+            ui.notificationContainer.appendChild(notification);
+            
+            // 触发动画
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 10);
+            
+            // 3秒后隐藏
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // 开始修炼
+        function startCultivating() {
+            const button = document.getElementById('start-cultivating');
+            
+            if (button.textContent === "开始修炼") {
+                button.textContent = "停止修炼";
+                button.classList.add('bg-sectRed/20', 'hover:bg-sectRed/30', 'text-sectRed', 'border-sectRed/50');
+                button.classList.remove('bg-daoGold/20', 'hover:bg-daoGold/30', 'text-daoGold', 'border-daoGold/50');
+                
+                showNotification("你开始运转功法修炼...");
+                
+                // 每3秒增加修为
+                playerData.cultivatingInterval = setInterval(() => {
+                    playerData.cultivationProgress += 5;
+                    playerData.qi = Math.max(0, playerData.qi - 2);
+                    
+                    // 更新UI
+                    document.querySelector('#cultivation-panel .bg-daoGold').style.width = `${playerData.cultivationProgress}%`;
+                    document.querySelector('#cultivation-panel .flex.justify-between span:last-child').textContent = `${playerData.cultivationProgress}/100`;
+                    document.getElementById('player-qi').textContent = `${playerData.qi}/${playerData.maxQi}`;
+                    
+                    // 检查是否突破
+                    if (playerData.cultivationProgress >= 100) {
+                        breakthroughCultivation();
+                    }
+                    
+                    // 检查灵气是否耗尽
+                    if (playerData.qi <= 0) {
+                        clearInterval(playerData.cultivatingInterval);
+                        button.textContent = "开始修炼";
+                        button.classList.remove('bg-sectRed/20', 'hover:bg-sectRed/30', 'text-sectRed', 'border-sectRed/50');
+                        button.classList.add('bg-daoGold/20', 'hover:bg-daoGold/30', 'text-daoGold', 'border-daoGold/50');
+                        showNotification("灵气耗尽，修炼停止");
+                    }
+                }, 3000);
+            } else {
+                clearInterval(playerData.cultivatingInterval);
+                button.textContent = "开始修炼";
+                button.classList.remove('bg-sectRed/20', 'hover:bg-sectRed/30', 'text-sectRed', 'border-sectRed/50');
+                button.classList.add('bg-daoGold/20', 'hover:bg-daoGold/30', 'text-daoGold', 'border-daoGold/50');
+                showNotification("你停止了修炼");
+            }
+        }
+
+        // 修为突破
+        function breakthroughCultivation() {
+            clearInterval(playerData.cultivatingInterval);
+            
+            // 更新修为
+            playerData.cultivation = "炼气期 二层";
+            playerData.cultivationProgress = 0;
+            playerData.maxHealth += 20;
+            playerData.health = playerData.maxHealth;
+            playerData.maxQi += 30;
+            playerData.qi = playerData.maxQi;
+            
+            // 更新UI
+            document.querySelector('#cultivation-panel .bg-daoGold').style.width = '0%';
+            document.querySelector('#cultivation-panel .flex.justify-between span:last-child').textContent = '0/150';
+            document.querySelector('#cultivation-panel .flex.justify-between span:first-child').textContent = '炼气期 二层';
+            document.querySelector('#cultivation-panel .text-center.text-xs').textContent = '预计还需 4 时辰突破';
+            document.getElementById('start-cultivating').textContent = "开始修炼";
+            document.getElementById('start-cultivating').classList.remove('bg-sectRed/20', 'hover:bg-sectRed/30', 'text-sectRed', 'border-sectRed/50');
+            document.getElementById('start-cultivating').classList.add('bg-daoGold/20', 'hover:bg-daoGold/30', 'text-daoGold', 'border-daoGold/50');
+            
+            // 更新主UI
+            updateGameUI();
+            
+            // 显示突破通知
+            showNotification("恭喜！你成功突破到炼气期二层，各项属性得到提升！", "success");
+        }
+
+        // 返回主菜单
+        function quitToMainMenu() {
+            if (game) {
+                game.destroy();
+            }
+            
+            ui.pauseMenu.classList.add('hidden');
+            ui.gameUI.classList.add('hidden');
+            ui.startMenu.classList.remove('hidden');
+        }
+
+        // 游戏预加载
+        function preload() {
+            // 加载游戏资源
+            this.load.image('background', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwMCIgaGVpZ2h0PSIxMDAwIiB2aWV3Qm94PSIwIDAgMTAwMCAxMDAwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0wIDBoMTAwMHYxMDAwaC0xMDAwdjB6IiBmaWxsPSIjMEEwQTEyIi8+PGNpcmNsZSBjeD0iNTAwIiBjeT0iNTAwIiByPSI0MDAiIGZpbGw9IiMxQTFBMjUiLz48L3N2Zz4=');
+            this.load.image('mountain', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDYwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTYwMCAxODBIMFYzMkg2MDAgMThaIiBmaWxsPSIjMkEyQjIyIi8+PGNpcmNsZSBjeD0iMzAwIiBjeT0iMTAwIiByPSIyMDAiIGZpbGw9IiMzMzNEMzMiLz48L3N2Zz4=');
+            this.load.image('cloud', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDQwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHBhdGggZD0iTTEwMCA1MEMxMDAgMzAuOSAxMTguOCAxNSAxNDAgMTVDMTkwIDE1IDIyNSAzMC45IDIyNSA1MEMyMjUgNjkuMSAyMDYuMiA4NSAxODAgODVDMTU1IDg1IDE0MCA2OS4xIDE0MCA1MEMxNDAgMzAuOSAxNTguOCAxNSAxODAgMTVDMjA1IDE1IDI0MCAzMC45IDI0MCA1MEMyNDAgNjkuMSAyMjEuMiA4NSAxOTUgODVDMTcwIDg1IDE1NSA2OS4xIDE1NSA1MEMxNTUgMzAuOSAxNzMuOCAxNSAxOTUgMTVDMjIwIDE1IDI1NSAzMC45IDI1NSA1MEMyNTUgNjkuMSAyMzYuMiA4NSAyMTAgODVDMTg1IDg1IDE3MCA2OS4xIDE3MCA1MEMxNzAgMzAuOSAxODguOCAxNSAyMTAgMTVDMjM1IDE1IDI3MCAzMC45IDI3MCA1MEMyNzAgNjkuMSAyNTYuMiA4NSAyMzAgODVDMjA1IDg1IDE5MCA2OS4xIDE5MCA1MEMxOTAgMzAuOSAyMDguOCAxNSAyMzAgMTVaIiBmaWxsPSIjRjVGNUY1Ii8+PC9zdmc+');
+            this.load.image('player', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA0MCA2MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMjAgMEMxNS40NTkgMCAxMS4wMzYgNC40MjMgMTEuMDM2IDkgQzExLjAzNiAxMy41NzcgMTUuNDU5IDE4IDEwLjAzNiAxOFYzMkgzMC4wMzZWMThDMTguNDU5IDE4IDIyLjg4MyAxMy41NzcgMjIuODgzIDkgQzIyLjg4MyA0LjQyMyAxOC40NTkgMCAxMy45MzYgMFoiIGZpbGw9IiNENEE4MzciLz48cGF0aCBkPSJNMjAgMjBDMTcuNzkgMjAgMTYgMjEuNzkgMTYgMjRDMTYgMjYuMjEgMTcuNzkgMjggMjAgMjhDMjIuMjEgMjggMjQgMjYuMjEgMjQgMjRDMjQgMjEuNzkgMjIuMjEgMjAgMjAgMjBaIiBmaWxsPSIjNjQ5NUVEIi8+PGNpcmNsZSBjeD0iMjAiIGN5PSI0MCIgcj0iMTAiIGZpbGw9IiNENEE4MzciLz48L3N2Zz4=');
+        }
+
+        // 游戏创建
+        function create() {
+            // 创建背景
+            const background = this.add.image(0, 0, 'background').setOrigin(0, 0);
+            background.displayWidth = this.sys.game.config.width;
+            background.displayHeight = this.sys.game.config.height;
+            
+            // 创建远山
+            const mountain = this.add.image(this.sys.game.config.width / 2, this.sys.game.config.height * 0.6, 'mountain');
+            mountain.alpha = 0.7;
+            
+            // 创建云朵
+            const cloud1 = this.add.image(200, 100, 'cloud');
+            cloud1.alpha = 0.6;
+            const cloud2 = this.add.image(600, 150, 'cloud');
+            cloud2.alpha = 0.4;
+            cloud2.scaleX = 0.8;
+            cloud2.scaleY = 0.8;
+            
+            // 创建玩家
+            const player = this.add.image(this.sys.game.config.width / 2, this.sys.game.config.height * 0.7, 'player');
+            
+            // 创建灵气粒子效果
+            const particles = this.add.particles('');
+            const emitter = particles.createEmitter({
+                x: this.sys.game.config.width / 2,
+                y: this.sys.game.config.height * 0.7,
+                speed: { min: -50, max: 50 },
+                angle: { min: 0, max: 360 },
+                scale: { start: 0.5, end: 0 },
+                alpha: { start: 0.5, end: 0 },
+                color: 0xD4AF37,
+                blendMode: 'ADD',
+                frequency: 100,
+                quantity: 2
+            });
+            
+            // 让云朵缓慢移动
+            this.tweens.add({
+                targets: cloud1,
+                x: this.sys.game.config.width + 200,
+                duration: 60000,
+                repeat: -1,
+                yoyo: false
+            });
+            
+            this.tweens.add({
+                targets: cloud2,
+                x: -200,
+                duration: 80000,
+                repeat: -1,
+                yoyo: false
+            });
+            
+            // 响应窗口大小变化
+            this.scale.on('resize', (gameSize) => {
+                background.displayWidth = gameSize.width;
+                background.displayHeight = gameSize.height;
+                mountain.x = gameSize.width / 2;
+                mountain.y = gameSize.height * 0.6;
+                player.x = gameSize.width / 2;
+                player.y = gameSize.height * 0.7;
+                emitter.setPosition(gameSize.width / 2, gameSize.height * 0.7);
+            });
+            
+            // 探索地点点击事件
+            const exploreButtons = document.querySelectorAll('#exploration-map button:not(#close-exploration)');
+            exploreButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    if (Math.random() > 0.7) { // 30%概率遇到战斗
+                        ui.explorationMap.classList.add('hidden');
+                        ui.battleScreen.classList.remove('hidden');
+                        showNotification("在探索中遭遇了敌人！");
+                    } else {
+                        ui.explorationMap.classList.add('hidden');
+                        // 随机获得物品或修为
+                        const rewards = [
+                            "获得了一些草药，恢复了10点生命值",
+                            "发现了一处灵气浓郁之地，修为增加了8点",
+                            "找到了少量灵石，可以用于购买物品",
+                            "领悟了修炼心得，灵气恢复速度提升"
+                        ];
+                        const randomReward = rewards[Math.floor(Math.random() * rewards.length)];
+                        showNotification(randomReward);
+                        
+                        // 更新玩家状态
+                        if (randomReward.includes("生命值")) {
+                            playerData.health = Math.min(playerData.maxHealth, playerData.health + 10);
+                        } else if (randomReward.includes("修为")) {
+                            playerData.cultivationProgress = Math.min(playerData.cultivationMax, playerData.cultivationProgress + 8);
+                            document.querySelector('#cultivation-panel .bg-daoGold').style.width = `${playerData.cultivationProgress}%`;
+                            document.querySelector('#cultivation-panel .flex.justify-between span:last-child').textContent = `${playerData.cultivationProgress}/${playerData.cultivationMax}`;
+                        }
+                        
+                        updateGameUI();
+                    }
+                });
+            });
+            
+            // 战斗按钮事件
+            const battleButtons = document.querySelectorAll('#battle-screen button');
+            battleButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // 简单的战斗逻辑
+                    if (button.textContent.includes("逃跑")) {
+                        if (Math.random() > 0.5) {
+                            ui.battleScreen.classList.add('hidden');
+                            showNotification("你成功逃脱了妖狼的追击");
+                        } else {
+                            showNotification("逃跑失败，妖狼对你发动了攻击！");
+                            // 玩家受到伤害
+                            playerData.health = Math.max(0, playerData.health - 15);
+                            document.getElementById('player-health').textContent = `${playerData.health}/${playerData.maxHealth}`;
+                            document.querySelector('#battle-screen .bg-red-500').style.width = `${playerData.health}%`;
+                        }
+                    } else if (button.textContent.includes("攻击")) {
+                        // 玩家攻击
+                        const damage = Math.floor(Math.random() * 15) + 5;
+                        showNotification(`你对妖狼造成了${damage}点伤害`);
+                        
+                        // 更新敌人生命值
+                        const enemyHealthBar = document.querySelector('#battle-screen .bg-red-600');
+                        const currentWidth = parseInt(enemyHealthBar.style.width);
+                        const newWidth = Math.max(0, currentWidth - damage);
+                        enemyHealthBar.style.width = `${newWidth}%`;
+                        document.querySelector('#battle-screen .flex.justify-between span:last-child').textContent = `${newWidth}/100`;
+                        
+                        // 敌人反击
+                        if (newWidth > 0) {
+                            const enemyDamage = Math.floor(Math.random() * 10) + 5;
+                            setTimeout(() => {
+                                showNotification(`妖狼对你造成了${enemyDamage}点伤害`);
+                                playerData.health = Math.max(0, playerData.health - enemyDamage);
+                                document.getElementById('player-health').textContent = `${playerData.health}/${playerData.maxHealth}`;
+                                document.querySelector('#battle-screen .bg-red-500').style.width = `${playerData.health}%`;
+                            }, 1000);
+                        } else {
+                            // 战斗胜利
+                            setTimeout(() => {
+                                ui.battleScreen.classList.add('hidden');
+                                showNotification("你成功击败了妖狼，获得了15点修为和少量材料");
+                                playerData.cultivationProgress = Math.min(playerData.cultivationMax, playerData.cultivationProgress + 15);
+                                document.querySelector('#cultivation-panel .bg-daoGold').style.width = `${playerData.cultivationProgress}%`;
+                                document.querySelector('#cultivation-panel .flex.justify-between span:last-child').textContent = `${playerData.cultivationProgress}/${playerData.cultivationMax}`;
+                            }, 1000);
+                        }
+                    }
+                });
+            });
+        }
+
+        // 游戏更新
+        function update(time, delta) {
+            // 游戏主循环
+            // 可以在这里处理时间流逝、随机事件等
+        }
+    </script>
+</body>
+</html>
+    
